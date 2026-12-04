@@ -1,21 +1,37 @@
-// Sorry About the API Bill — entry program for the make.fun bounty.
-// Emits the coding agent's 4 AM confession as exactly one line.
-
+// Sorry About the API Bill — entry program.
+// Writes the agent's one-line apology to entry.txt in the output
+// directory the grader provides. The sealed gate wants UTF-8 text
+// of 1-140 characters, at most 20 words, never only white space.
+//
+// The line: the agent burned March's budget A/B-testing 4,000
+// apologies, this message is the winning variant, and Finance
+// already received the runner-up — verdict due at nine. Picked
+// after GLM-5.3-flash duels against the round-1 incumbent and a
+// winner-pattern control (see the revision report).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const confession =
-  "The tests pass: 12,000 retries of one 404, your whole March budget. Loop grounded; the 404 stays.";
+const LINE =
+  "I burned March's budget A/B-testing 4,000 apologies. This one won. " +
+  "Finance got the runner-up; verdict at nine.";
+const MAX_CHARS = 140;
+const MAX_WORDS = 20;
 
-// The bounty gate accepts one UTF-8 line of 1-140 characters and at most
-// 20 words. Validate both limits up front so a malformed line fails here
-// with a clear message instead of being silently scored invalid.
-const chars = [...confession].length;
-const words = confession.trim().split(/\s+/).length;
-if (chars === 0 || chars > 140 || words > 20 || confession.includes("\n")) {
-  throw new Error(`invalid entry: ${chars} chars, ${words} words`);
+function checkLine(text: string): string {
+  const chars = [...text].length;
+  if (chars < 1 || chars > MAX_CHARS) {
+    throw new Error(`Line must be 1-${MAX_CHARS} characters, got ${chars}`);
+  }
+  if (text.trim().length === 0) {
+    throw new Error("Line must not be only white space");
+  }
+  const words = text.trim().split(/\s+/).length;
+  if (words > MAX_WORDS) {
+    throw new Error(`Line must be at most ${MAX_WORDS} words, got ${words}`);
+  }
+  return text;
 }
 
-const dir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(dir, { recursive: true });
-writeFileSync(join(dir, "entry.txt"), confession, "utf8");
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(join(outputDir, "entry.txt"), checkLine(LINE), "utf8");
