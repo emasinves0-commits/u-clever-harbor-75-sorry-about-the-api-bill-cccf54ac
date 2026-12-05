@@ -1,26 +1,41 @@
-// Sorry About the API Bill — entry program.
-// Writes the agent's one-line apology to entry.txt in the output directory.
+// Apology for the API bill — one-line entry writer.
+// Runtime-agnostic: uses node:fs only, so it runs under both bun and node.
 
-const confession =
+import { writeFileSync, readFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const ENTRY =
   "I burned March's budget retrying one typo 12,000 times. This apology is retry 12,001. Revert me at nine.";
 
-// Self-check against the sealed gate before writing: 1–140 characters,
-// at most 20 words, never blank. Fail loudly rather than ship an invalid line.
-const wordCount = confession.trim().split(/\s+/).length;
-if (confession.length < 1 || confession.length > 140 || wordCount > 20) {
-  throw new Error(
-    `confession fails gate: ${confession.length} chars, ${wordCount} words`,
-  );
+function checkGate(text: string): void {
+  const chars = [...text].length;
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  if (chars < 1 || chars > 140) {
+    throw new Error(`gate: character count ${chars} outside 1-140`);
+  }
+  if (words > 20) {
+    throw new Error(`gate: word count ${words} exceeds 20`);
+  }
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const outPath = `${outDir}/entry.txt`;
-
-await Bun.write(outPath, confession);
-
-// Read back and confirm the file on disk is byte-identical to the confession.
-const written = await Bun.file(outPath).text();
-if (written !== confession) {
-  throw new Error("entry.txt does not match confession after write");
+function outputDir(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR || "/output";
 }
-console.log(`wrote ${confession.length} chars (${wordCount} words) to ${outPath}`);
+
+function main(): void {
+  checkGate(ENTRY);
+  if (ENTRY.includes("\n")) {
+    throw new Error("gate: entry must be a single line");
+  }
+  const dir = outputDir();
+  mkdirSync(dir, { recursive: true });
+  const target = join(dir, "entry.txt");
+  writeFileSync(target, ENTRY, "utf8");
+  const written = readFileSync(target, "utf8");
+  if (written !== ENTRY) {
+    throw new Error("read-back mismatch: entry.txt does not match the entry text");
+  }
+  console.log(`wrote ${target} (${Buffer.byteLength(ENTRY, "utf8")} bytes)`);
+}
+
+main();
